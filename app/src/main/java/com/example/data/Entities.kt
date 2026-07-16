@@ -54,3 +54,14 @@ data class SolvedParadox(
     val difficulty: String = "HIGH",
     val timestamp: Long = System.currentTimeMillis()
 )
+
+@Entity(tableName = "balance_sheet_records")
+data class BalanceSheetRecord(
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    val type: String, // REVENUE, EXPENSE
+    val category: String, // API_CALL, PRODUCT_SALE, PAYPAL_MOVE, GIT_OPS
+    val description: String,
+    val amount: Double,
+    val timestamp: Long = System.currentTimeMillis()
+)
+

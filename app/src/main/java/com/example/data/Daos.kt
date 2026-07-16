@@ -72,6 +72,9 @@ interface SolvedParadoxDao {
     @Query("SELECT * FROM solved_paradoxes ORDER BY id ASC")
     fun getAllParadoxes(): Flow<List<SolvedParadox>>
 
+    @Query("SELECT * FROM solved_paradoxes ORDER BY id ASC")
+    suspend fun getAllParadoxesList(): List<SolvedParadox>
+
     @Query("SELECT COUNT(*) FROM solved_paradoxes")
     suspend fun getCount(): Int
 
@@ -87,3 +90,19 @@ interface SolvedParadoxDao {
     @Query("DELETE FROM solved_paradoxes")
     suspend fun clearAll()
 }
+
+@Dao
+interface BalanceSheetDao {
+    @Query("SELECT * FROM balance_sheet_records ORDER BY timestamp DESC")
+    fun getAllRecords(): Flow<List<BalanceSheetRecord>>
+
+    @Query("SELECT * FROM balance_sheet_records ORDER BY timestamp DESC")
+    suspend fun getAllRecordsList(): List<BalanceSheetRecord>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertRecord(record: BalanceSheetRecord)
+
+    @Query("DELETE FROM balance_sheet_records")
+    suspend fun clearAll()
+}
+

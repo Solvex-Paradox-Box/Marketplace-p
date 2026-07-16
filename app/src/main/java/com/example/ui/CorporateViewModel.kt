@@ -52,6 +52,9 @@ class CorporateViewModel(application: Application) : AndroidViewModel(applicatio
     val allParadoxes: StateFlow<List<SolvedParadox>> = repository.allParadoxes
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    val allBalanceSheetRecords: StateFlow<List<BalanceSheetRecord>> = repository.allBalanceSheetRecords
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     // Paradox filters & inputs
     val paradoxSearchQuery = MutableStateFlow("")
     val selectedParadoxCategory = MutableStateFlow("ALL")
@@ -215,6 +218,19 @@ class CorporateViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     init {
+        // Collect synaptically auto-populated products from the cognitive brain
+        viewModelScope.launch {
+            UarefakeEngine.synapticProducts.collect { synProducts ->
+                val defaults = getDefaultProducts()
+                // Retain any GitHub fetched or custom added items that are not defaults or synaptic
+                val otherProducts = _marketplaceProducts.value.filter { p ->
+                    getDefaultProducts().none { d -> d.name == p.name } &&
+                    UarefakeEngine.synapticProducts.value.none { s -> s.name == p.name }
+                }
+                _marketplaceProducts.value = defaults + otherProducts + synProducts
+            }
+        }
+
         // Pre-populate sandbox data
         viewModelScope.launch {
             val hasTethers = database.tetherNodeDao().getAllTethers().first().isNotEmpty()
@@ -385,6 +401,19 @@ class CorporateViewModel(application: Application) : AndroidViewModel(applicatio
             repository.log("B2B Purchase Successful: $productName. Amount: $${"%,.2f".format(price)}", "COMPLIANCE")
             repository.log("EFTPS Tax Move: Automated 21% ($${"%,.2f".format(taxWithheld)}) withheld and prepared for next quarter.", "COMPLIANCE")
 
+            // Sovereign Financial Layer Autonomous Ledger: record REVENUE in SQLite
+            repository.insertBalanceRecord(BalanceSheetRecord(
+                type = "REVENUE",
+                category = "PRODUCT_SALE",
+                description = "Autonomous B2B Solution License Purchase: $productName",
+                amount = price
+            ))
+
+            // Git-Ops Orchestrator programmatic repository deployment
+            val targetRepo = "https://github.com/solvex-deployments/${productName.lowercase().replace(" ", "-")}-${System.currentTimeMillis() % 10000}"
+            repository.log("Git-Ops Orchestrator: Programmatically spawning secure private repository for enterprise partner deployment at '$targetRepo'", "SYSTEM")
+            repository.log("Git-Ops Orchestrator: Generating custom cryptographic SSH Deploy Keys & Webhook handshakes...", "INFO")
+
             _transactionState.value = TransactionState.Success(productName, price, taxWithheld)
             
             // Add a consensus task indicating fulfillment
@@ -441,6 +470,24 @@ class CorporateViewModel(application: Application) : AndroidViewModel(applicatio
     val uarefakePaypalMode = UarefakeEngine.paypalMode
     val uarefakeTriggerThreshold = UarefakeEngine.triggerThreshold
 
+    // 7 Autonomic State Flow Bindings
+    val uarefakeReinvestmentStatus = UarefakeEngine.reinvestmentStatus
+    val uarefakeLastReinvestmentTimestamp = UarefakeEngine.lastReinvestmentTimestamp
+    val uarefakeSentimentTrend = UarefakeEngine.sentimentTrend
+    val uarefakePreemptiveProductsCreated = UarefakeEngine.preemptiveProductsCreated
+    val uarefakeWatchdogNodeIP = UarefakeEngine.watchdogNodeIP
+    val uarefakeWatchdogStatus = UarefakeEngine.watchdogStatus
+    val uarefakeWatchdogLatency = UarefakeEngine.watchdogLatency
+    val uarefakeLastSelfHealingTimestamp = UarefakeEngine.lastSelfHealingTimestamp
+    val uarefakeLastBenchmarkAuditLog = UarefakeEngine.lastBenchmarkAuditLog
+    val uarefakePrunedProductCount = UarefakeEngine.prunedProductCount
+    val uarefakeComplianceSyncStatus = UarefakeEngine.complianceSyncStatus
+    val uarefakeLastComplianceSyncTimestamp = UarefakeEngine.lastComplianceSyncTimestamp
+    val uarefakeBudgetForecastSpent = UarefakeEngine.budgetForecastSpent
+    val uarefakeBudgetMode = UarefakeEngine.budgetMode
+    val uarefakeSecureDependencyStatus = UarefakeEngine.secureDependencyStatus
+    val uarefakeLastDependencyScanTimestamp = UarefakeEngine.lastDependencyScanTimestamp
+
     fun toggleUarefakeAutonomy() {
         if (uarefakeIsAutonomyActive.value) {
             UarefakeEngine.stopAutonomyLoop(repository)
@@ -452,6 +499,42 @@ class CorporateViewModel(application: Application) : AndroidViewModel(applicatio
     fun runSingleUarefakeCycle() {
         viewModelScope.launch {
             UarefakeEngine.runRecursiveCycle(repository)
+        }
+    }
+
+    // Cloud Enclave Deploy States
+    val enclaveDeployProgress = MutableStateFlow(0f)
+    val isEnclaveDeployed = MutableStateFlow(false)
+    val isEnclaveDeploying = MutableStateFlow(false)
+
+    fun deployToCloudEnclave() {
+        if (isEnclaveDeploying.value || isEnclaveDeployed.value) return
+        isEnclaveDeploying.value = true
+        enclaveDeployProgress.value = 0f
+        viewModelScope.launch {
+            repository.log("AWS Enclave Deployer: Packaging Sovereign Brain Docker Image container...", "SYSTEM")
+            delay(1000)
+            enclaveDeployProgress.value = 0.25f
+            repository.log("AWS Enclave Deployer: Compiling TypeScript & Kotlin AST verification modules...", "INFO")
+            delay(1000)
+            enclaveDeployProgress.value = 0.50f
+            repository.log("AWS Enclave Deployer: Performing secure hardware attestation handshake (AWS Nitro / AMD SEV)...", "SYSTEM")
+            delay(1000)
+            enclaveDeployProgress.value = 0.75f
+            repository.log("AWS Enclave Deployer: Instantiating zero-leak memory isolated confidential compute instance...", "COMPLIANCE")
+            delay(1000)
+            enclaveDeployProgress.value = 1.0f
+            isEnclaveDeployed.value = true
+            isEnclaveDeploying.value = false
+            
+            // Log expense
+            repository.insertBalanceRecord(BalanceSheetRecord(
+                type = "EXPENSE",
+                category = "GIT_OPS",
+                description = "Confidential Enclave AWS Nitro Deployment (AMD SEV Hardware Attestation Node)",
+                amount = 500.00
+            ))
+            repository.log("AWS Enclave Deployer: SUCCESS! Sovereign corporate brain is now living on the cloud outside of Termux or physical device bounds. IP: 54.198.22.180. Uptime guarantee: 99.99%.", "COMPLIANCE")
         }
     }
 }

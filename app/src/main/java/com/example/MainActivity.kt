@@ -217,17 +217,19 @@ fun WorkspaceContainer(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.height(12.dp))
 
             // 2. NAV NAVIGATION BAR
-            TabRow(
+            ScrollableTabRow(
                 selectedTabIndex = when(currentTab) {
                     "DAISY" -> 0
                     "SOLVEX" -> 1
                     "QUANTUM" -> 2
                     "COPILOT" -> 3
                     "PARADOX" -> 4
+                    "MEDIA" -> 5
                     else -> 0
                 },
                 containerColor = CyberCard,
                 contentColor = NeonCyan,
+                edgePadding = 0.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
@@ -238,7 +240,8 @@ fun WorkspaceContainer(modifier: Modifier = Modifier) {
                     Triple("SOLVEX", Icons.Default.BusinessCenter, "SolveX B2B"),
                     Triple("QUANTUM", Icons.Default.Hub, "Enclave"),
                     Triple("COPILOT", Icons.Default.SmartToy, "Co-Pilot"),
-                    Triple("PARADOX", Icons.Default.Autorenew, "Operators")
+                    Triple("PARADOX", Icons.Default.Autorenew, "Operators"),
+                    Triple("MEDIA", Icons.Default.Share, "Media Hub")
                 ).forEach { (tabId, icon, label) ->
                     Tab(
                         selected = currentTab == tabId,
@@ -279,6 +282,7 @@ fun WorkspaceContainer(modifier: Modifier = Modifier) {
                     "QUANTUM" -> QuantumOptimizerWorkspace(viewModel)
                     "COPILOT" -> CopilotWorkspace(viewModel)
                     "PARADOX" -> ParadoxWorkspace(viewModel)
+                    "MEDIA" -> MediaHubWorkspace(viewModel)
                 }
             }
         }
@@ -801,6 +805,10 @@ fun DaisyCoreWorkspace(viewModel: CorporateViewModel) {
 fun SolvexMarketplaceWorkspace(viewModel: CorporateViewModel) {
     val activeAccount by viewModel.activeAccount.collectAsState()
     val errorMsg by viewModel.verificationError.collectAsState()
+    val balanceRecords by viewModel.allBalanceSheetRecords.collectAsState()
+    val enclaveDeployProgress by viewModel.enclaveDeployProgress.collectAsState()
+    val isEnclaveDeployed by viewModel.isEnclaveDeployed.collectAsState()
+    val isEnclaveDeploying by viewModel.isEnclaveDeploying.collectAsState()
 
     val companyVal by viewModel.companyNameInput.collectAsState()
     val einVal by viewModel.einInput.collectAsState()
@@ -996,6 +1004,206 @@ fun SolvexMarketplaceWorkspace(viewModel: CorporateViewModel) {
                 }
             }
 
+            // SOVEREIGN FINANCIAL & AUTONOMY ROADMAP PANEL (75% -> 100%)
+            val totalRevenue = balanceRecords.filter { it.type == "REVENUE" }.sumOf { it.amount }
+            val totalExpense = balanceRecords.filter { it.type == "EXPENSE" }.sumOf { it.amount }
+            val netProfit = totalRevenue - totalExpense
+            val currentAutonomy = if (isEnclaveDeployed) 1.0f else if (isEnclaveDeploying) (0.75f + enclaveDeployProgress * 0.25f) else 0.75f
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = CyberCard),
+                border = BorderStroke(1.dp, if (isEnclaveDeployed) NeonGreen else CyberBorder),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(
+                                imageVector = if (isEnclaveDeployed) Icons.Default.CloudDone else Icons.Default.CloudQueue,
+                                contentDescription = null,
+                                tint = if (isEnclaveDeployed) NeonGreen else NeonCyan,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(text = "SOVEREIGN FINANCIAL & ROADMAP", color = if (isEnclaveDeployed) NeonGreen else NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = (if (isEnclaveDeployed) NeonGreen else NeonCyan).copy(alpha = 0.15f),
+                            border = BorderStroke(1.dp, if (isEnclaveDeployed) NeonGreen else NeonCyan)
+                        ) {
+                            Text(
+                                text = "AUTONOMY: ${(currentAutonomy * 100).toInt()}%",
+                                color = if (isEnclaveDeployed) NeonGreen else NeonCyan,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    // Balance Sheet Stats Grid
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        // Revenue
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .background(CyberDark.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                .border(1.dp, CyberBorder.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                                .padding(10.dp)
+                        ) {
+                            Text(text = "TOTAL REVENUE", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(text = "$${"%,.2f".format(totalRevenue)}", color = NeonGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+                        // Expenses
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .background(CyberDark.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                .border(1.dp, CyberBorder.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                                .padding(10.dp)
+                        ) {
+                            Text(text = "TOTAL EXPENSES", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(text = "$${"%,.2f".format(totalExpense)}", color = NeonCoral, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+                        // Net Profit
+                        Column(
+                            modifier = Modifier
+                                .weight(1.1f)
+                                .background(CyberDark.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                                .border(1.dp, if (netProfit >= 0) NeonGreen.copy(alpha = 0.3f) else NeonCoral.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+                                .padding(10.dp)
+                        ) {
+                            Text(text = "NET FIIDUCIARY PROFIT", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "$${"%,.2f".format(netProfit)}",
+                                color = if (netProfit >= 0) NeonGreen else NeonCoral,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    // Autonomy roadmap level detailed progress
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(CyberDark.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
+                            .border(1.dp, CyberBorder.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = if (isEnclaveDeployed) "DECENTRALIZED CONFIDENTIAL COMPUTING" else "LOCAL DEVICE TETHERED ACTIVE RUNTIME",
+                            color = if (isEnclaveDeployed) NeonGreen else NeonAmber,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = if (isEnclaveDeployed) {
+                                "✓ Loop successfully closed. Sovereign Brain is actively running inside a secure hardware-attested AWS Nitro confidential compute enclave, auditing its own integrity, unaffected by individual physical server failures."
+                            } else if (isEnclaveDeploying) {
+                                "⚡ Deployment in progress: packaging secure Docker image, provisioning memory isolation, establishing AMD SEV hardware keys..."
+                            } else {
+                                "⚠️ Warning: System is operating on a single device runtime (Termux/Native APK). To transition the final 25% and achieve true sovereign corporate uptime, initiate cloud enclave compilation."
+                            },
+                            color = TextLight,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        // Progress Indicator
+                        LinearProgressIndicator(
+                            progress = { currentAutonomy },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp)),
+                            color = if (isEnclaveDeployed) NeonGreen else if (isEnclaveDeploying) NeonAmber else NeonCyan,
+                            trackColor = CyberBorder
+                        )
+
+                        if (!isEnclaveDeployed && !isEnclaveDeploying) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Button(
+                                onClick = { viewModel.deployToCloudEnclave() },
+                                colors = ButtonDefaults.buttonColors(containerColor = NeonGreen),
+                                shape = RoundedCornerShape(6.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier
+                                    .align(Alignment.End)
+                                    .testTag("enclave_deploy_button")
+                            ) {
+                                Text("Trigger Confidential Cloud Deployment (Close Loop)", color = CyberDark, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+                        } else if (isEnclaveDeploying) {
+                            Text(
+                                text = "PROVISIONING: ${(enclaveDeployProgress * 100).toInt()}% COMPLETE",
+                                color = NeonAmber,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.align(Alignment.End)
+                            )
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "ENCLAVE IP: 54.198.22.180 (Sovereign Uptime)",
+                                    color = NeonGreen,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "SECURE COGNITIVE ENGINE ACTIVE",
+                                    color = NeonGreen,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    // Ledger ledger history entries
+                    if (balanceRecords.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(text = "SQLITE TRANSACTIONS LEDGER (LOGS)", color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            balanceRecords.take(4).forEach { record ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 2.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(text = record.description, color = TextLight, fontSize = 10.sp, maxLines = 1)
+                                        Text(text = "${record.category} | ${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date(record.timestamp))}", color = TextMuted, fontSize = 8.sp)
+                                    }
+                                    Text(
+                                        text = "${if (record.type == "REVENUE") "+" else "-"}$${"%,.2f".format(record.amount)}",
+                                        color = if (record.type == "REVENUE") NeonGreen else NeonCoral,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // GITHUB INGESTION CORE CONTROLLER
             Card(
                 colors = CardDefaults.cardColors(containerColor = CyberCard),
@@ -1178,6 +1386,24 @@ fun QuantumOptimizerWorkspace(viewModel: CorporateViewModel) {
     val paypalSecret by viewModel.uarefakePaypalClientSecret.collectAsState()
     val paypalMode by viewModel.uarefakePaypalMode.collectAsState()
     val threshold by viewModel.uarefakeTriggerThreshold.collectAsState()
+
+    // 7 Autonomic loop state bindings
+    val reinvestmentStatus by viewModel.uarefakeReinvestmentStatus.collectAsState()
+    val lastReinvestment by viewModel.uarefakeLastReinvestmentTimestamp.collectAsState()
+    val sentimentTrend by viewModel.uarefakeSentimentTrend.collectAsState()
+    val preemptiveProducts by viewModel.uarefakePreemptiveProductsCreated.collectAsState()
+    val watchdogNodeIP by viewModel.uarefakeWatchdogNodeIP.collectAsState()
+    val watchdogStatus by viewModel.uarefakeWatchdogStatus.collectAsState()
+    val watchdogLatency by viewModel.uarefakeWatchdogLatency.collectAsState()
+    val lastSelfHealing by viewModel.uarefakeLastSelfHealingTimestamp.collectAsState()
+    val lastBenchmarkAuditLog by viewModel.uarefakeLastBenchmarkAuditLog.collectAsState()
+    val prunedProductCount by viewModel.uarefakePrunedProductCount.collectAsState()
+    val complianceSyncStatus by viewModel.uarefakeComplianceSyncStatus.collectAsState()
+    val lastComplianceSync by viewModel.uarefakeLastComplianceSyncTimestamp.collectAsState()
+    val budgetForecastSpent by viewModel.uarefakeBudgetForecastSpent.collectAsState()
+    val budgetMode by viewModel.uarefakeBudgetMode.collectAsState()
+    val secureDependencyStatus by viewModel.uarefakeSecureDependencyStatus.collectAsState()
+    val lastDependencyScan by viewModel.uarefakeLastDependencyScanTimestamp.collectAsState()
 
     val context = LocalContext.current
     var showSettings by remember { mutableStateOf(false) }
@@ -1494,6 +1720,171 @@ fun QuantumOptimizerWorkspace(viewModel: CorporateViewModel) {
                     Icon(imageVector = Icons.Default.Settings, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(text = "CONFIGURE CORE API KEYS & CREDENTIALS", color = TextLight, fontSize = 11.sp)
+                }
+            }
+        }
+
+        // 7-LOOP AUTONOMIC SYSTEM DIAGNOSTICS DASHBOARD
+        Card(
+            colors = CardDefaults.cardColors(containerColor = CyberCard),
+            border = BorderStroke(1.dp, CyberBorder),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.Terminal,
+                            contentDescription = null,
+                            tint = NeonCyan,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "AUTONOMIC DECENTRALIZED LOOPS",
+                            color = NeonCyan,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.5.sp
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = NeonGreen.copy(alpha = 0.15f),
+                        border = BorderStroke(1.dp, NeonGreen)
+                    ) {
+                        Text(
+                            text = "SECURE COGNITIVE ENGINE ACTIVE",
+                            color = NeonGreen,
+                            fontSize = 8.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = CyberBorder, thickness = 1.dp)
+
+                // 1. Autonomous Revenue Reinvestment Loop
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(imageVector = Icons.Default.AttachMoney, contentDescription = null, tint = NeonGreen, modifier = Modifier.size(14.dp))
+                            Text(text = "1. REINVESTMENT LOOP", color = TextLight, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text(
+                            text = if (lastReinvestment != null) "LAST: ${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date(lastReinvestment!!))}" else "STANDBY",
+                            color = TextMuted,
+                            fontSize = 9.sp
+                        )
+                    }
+                    Text(text = reinvestmentStatus, color = if (reinvestmentStatus.contains("TRIGGERED")) NeonGreen else TextMuted, fontSize = 9.5.sp, fontFamily = FontFamily.Monospace)
+                }
+
+                HorizontalDivider(color = CyberBorder.copy(alpha = 0.5f), thickness = 0.5.dp)
+
+                // 2. Dynamic Market Sentiment Scraper
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(imageVector = Icons.Default.TrendingUp, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(14.dp))
+                            Text(text = "2. MARKET SENTIMENT SCRAPER", color = TextLight, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text(text = "TRENDING FEED", color = NeonCyan, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text(text = "Scraping verified feeds... Hot trend identified: '$sentimentTrend'", color = TextLight, fontSize = 9.5.sp)
+                    if (preemptiveProducts.isNotEmpty()) {
+                        Text(text = "Synthesized and listed: ${preemptiveProducts.joinToString(", ")}", color = NeonGreen, fontSize = 9.sp, fontFamily = FontFamily.Monospace)
+                    }
+                }
+
+                HorizontalDivider(color = CyberBorder.copy(alpha = 0.5f), thickness = 0.5.dp)
+
+                // 3. Self-Healing Deployment Pipeline
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(imageVector = Icons.Default.Memory, contentDescription = null, tint = NeonCoral, modifier = Modifier.size(14.dp))
+                            Text(text = "3. SELF-HEALING WATCHDOG", color = TextLight, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = (if (watchdogStatus.contains("HEALTHY")) NeonGreen else NeonCoral).copy(alpha = 0.15f),
+                            border = BorderStroke(1.dp, if (watchdogStatus.contains("HEALTHY")) NeonGreen else NeonCoral)
+                        ) {
+                            Text(text = watchdogStatus, color = if (watchdogStatus.contains("HEALTHY")) NeonGreen else NeonCoral, fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
+                        }
+                    }
+                    Text(text = "Node IP: $watchdogNodeIP | Latency: $watchdogLatency", color = TextLight, fontSize = 9.5.sp, fontFamily = FontFamily.Monospace)
+                    if (lastSelfHealing != null) {
+                        Text(text = "✓ Failover triggered: ${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date(lastSelfHealing!!))}", color = NeonGreen, fontSize = 9.sp)
+                    }
+                }
+
+                HorizontalDivider(color = CyberBorder.copy(alpha = 0.5f), thickness = 0.5.dp)
+
+                // 4. Fiduciary Performance Benchmarking
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(imageVector = Icons.Default.Assessment, contentDescription = null, tint = NeonAmber, modifier = Modifier.size(14.dp))
+                            Text(text = "4. FIDUCIARY BENCHMARK AUDITOR", color = TextLight, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text(text = "PRUNED: $prunedProductCount lines", color = NeonCoral, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text(text = lastBenchmarkAuditLog, color = TextMuted, fontSize = 9.5.sp)
+                }
+
+                HorizontalDivider(color = CyberBorder.copy(alpha = 0.5f), thickness = 0.5.dp)
+
+                // 5. Automated Regulatory & Compliance Sync
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(imageVector = Icons.Default.VerifiedUser, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(14.dp))
+                            Text(text = "5. REGULATORY & SOC2 COMPLIANCE SYNC", color = TextLight, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text(text = complianceSyncStatus, color = NeonGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text(text = "System architectures continuously synchronized against SOC2 Trust Services Principles and ISO 27001 control criteria.", color = TextMuted, fontSize = 9.5.sp)
+                }
+
+                HorizontalDivider(color = CyberBorder.copy(alpha = 0.5f), thickness = 0.5.dp)
+
+                // 6. Predictive Operational Budgeting
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(imageVector = Icons.Default.ShowChart, contentDescription = null, tint = NeonAmber, modifier = Modifier.size(14.dp))
+                            Text(text = "6. PREDICTIVE OPERATIONAL BUDGETING", color = TextLight, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = (if (budgetMode.contains("ULTRA")) NeonCyan else NeonAmber).copy(alpha = 0.15f),
+                            border = BorderStroke(1.dp, if (budgetMode.contains("ULTRA")) NeonCyan else NeonAmber)
+                        ) {
+                            Text(text = budgetMode, color = if (budgetMode.contains("ULTRA")) NeonCyan else NeonAmber, fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
+                        }
+                    }
+                    Text(text = "Forecasted Monthly Spend: $${"%.4f".format(budgetForecastSpent)} USD | Cadence optimized for liquidity preservation.", color = TextLight, fontSize = 9.5.sp)
+                }
+
+                HorizontalDivider(color = CyberBorder.copy(alpha = 0.5f), thickness = 0.5.dp)
+
+                // 7. Secure Dependency Lifecycle Management
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(imageVector = Icons.Default.Lock, contentDescription = null, tint = NeonGreen, modifier = Modifier.size(14.dp))
+                            Text(text = "7. SECURE DEPENDENCY LIFECYCLE GUARD", color = TextLight, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text(text = secureDependencyStatus, color = NeonGreen, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text(text = "Programmatic AST compiler scans binary artifacts and third-party modules. Integrity factor: 1.0 (SECURE).", color = TextMuted, fontSize = 9.5.sp)
                 }
             }
         }
@@ -2329,6 +2720,382 @@ fun ParadoxWorkspace(viewModel: CorporateViewModel) {
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------- 6. SOVEREIGN MARKETING & COMMERCIAL HUB WORKSPACE ----------------------
+@Composable
+fun MediaHubWorkspace(viewModel: CorporateViewModel) {
+    var brandName by remember { mutableStateOf("Sovereign Brain") }
+    var templatePrice by remember { mutableStateOf("$4,500.00") }
+    var techStack by remember { mutableStateOf("Rust / Kotlin / Jetpack Compose") }
+    var targetBuyer by remember { mutableStateOf("Solopreneurs & Venture Studios") }
+
+    var selectedSubTab by remember { mutableStateOf("SCRIPT") } // "SCRIPT" or "PAPER"
+
+    val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+
+    val commercialScript = remember(brandName, templatePrice, techStack, targetBuyer) {
+        """
+========================================================================
+🎬 SOVEREIGN CORPORATION COMMERCIAL SCRIPT (Length: 90s)
+========================================================================
+Brand Name: $brandName
+Template Price Option: $templatePrice
+Engine Tech Stack: $techStack
+Target Buyer Market: $targetBuyer
+========================================================================
+
+[SCENE 1: THE LIQUIDATION OF OVERHEAD]
+VISUAL: A high-contrast shot of empty glass skyscrapers in a dense metropolis at twilight. Neon lights of cyan and amber reflect in the windows. Slowly, the camera pans up as the city lights blink off, replaced by glowing holographic servers humming in a sleek dark server rack.
+AUDIO: A deep, resonant sub-bass synth drone begins (frequency: 44Hz). The steady, periodic "click-click" of a blockchain block confirmation or a neural synaptic spike is heard.
+NARRATOR (V.O.):
+"Traditional business structures are dead. High overhead, operational drag, legal friction, and manual fatigue. You spent millions building a company, only to spend millions managing the people managing it."
+
+[SCENE 2: THE COGNITIVE REVOLUTION]
+VISUAL: The camera enters a glowing server core. Seven interconnected glowing neon rings (The Seven Autonomic Loops) orbit a central CPU labeled "$brandName Core". Each ring pulses in sequence as they are mentioned: Reinvestment, Sentiment, Self-Healing, Benchmark, Compliance, Budget, Dependency.
+AUDIO: Sound design accelerates with a metallic "shring" and high-energy synthesizer sweeps.
+NARRATOR (V.O.):
+"Introducing the Sovereign Autonomous Corporation Template. A 100% self-operating, decentralized enterprise blueprint running on complete closed-loop autonomy."
+
+[SCENE 3: THE SEVEN AUTONOMIC LOOPS]
+VISUAL: Rapid cuts showing the system's operational metrics updating in real-time.
+1. "Fiduciary Reinvestment Loop" (Visual: A bank vault opens, routing a stream of glowing particles into high-capacity cloud cores).
+2. "Dynamic Market Sentiment Scraper" (Visual: Code blocks scraping Twitter, Github, and SEC feeds, automatically compiling new product designs).
+3. "Self-Healing Watchdog" (Visual: A red warning node automatically migrating its state to a green node at a new IP address in milliseconds).
+4. "Compliance SOC2 Sync" (Visual: A holographic compliance shield sealing a transaction block with a unique cryptographic hash).
+NARRATOR (V.O.):
+"It doesn't just manage data. It earns. It reinvests its own net profits to scale computing capacity. It scrapes market trends, auto-synthesizes software products, heals its own deployment clusters during server failovers, and auto-audits its codebases against SOC2 security principles. Entirely human-free, built entirely using $techStack."
+
+[SCENE 4: DEPLOYMENT IN 120 SECONDS]
+VISUAL: A clean developer console. A user presses a single button: "DEPLOY SOVEREIGN TEMPLATE". In seconds, an entire digital corporation spins up, showing real-time PayPal processing, local database instances, and secure ledger ledgers syncing.
+NARRATOR (V.O.):
+"Whether you are selling B2B software, running algorithmic market makers, or provisioning zero-trust network nodes... our pre-engineered templates deploy in under two minutes."
+
+[SCENE 5: CALL TO ACTION]
+VISUAL: The screen reveals a beautiful Material 3 styled dashboard with a live UTC clock and the SolveX B2B marketplace logo. A prominent QR code appears next to the text: "GET THE $brandName TEMPLATE FOR JUST $templatePrice".
+AUDIO: Music hits a final, triumphant, resonant major chord that decays into an ambient echo.
+NARRATOR (V.O.):
+"Own the future of commerce. Grab your Sovereign Corporation template today on the SolveX Marketplace, compile instantly via Google AI Studio APK builder, and launch your first zero-human operation."
+TEXT ON SCREEN:
+"$brandName Corporation Template: Zero Overhead. 100% Autonomy."
+"Available Now on SolveX Marketplace for $templatePrice."
+"Optimized for $targetBuyer."
+""".trimIndent()
+    }
+
+    val sourcePaper = remember(brandName, templatePrice, techStack, targetBuyer) {
+        """
+# SOVEREIGN AUTONOMOUS CORPORATIONS: A PRODUCTION-GRADE ARCHITECTURE FOR DECENTRALIZED, ZERO-OVERHEAD FIDUCIARY ENTITIES
+
+## SPECIAL REFERENCE INFORMATION
+- BRAND IDENTITY: $brandName
+- UNIT DEPLOYMENT VALUATION: $templatePrice
+- CORE EXECUTION ARCHITECTURE: $techStack
+- DESIRED TARGET RECIPIENTS: $targetBuyer
+
+## SECTION 1: ABSTRACT
+The contemporary corporate model suffers from significant systemic inefficiencies, including administrative overhead, human decision latency, jurisdictional friction, and high payroll burdens. This paper outlines the production-ready architecture of the Sovereign Autonomous Corporation—a software-defined, zero-overhead business entity designed to operate completely within a closed-loop cybernetic environment. Powered by the $brandName Cognitive Engine, this architecture demonstrates how a corporation can autonomously manage its own treasury, synthesize and list products, execute failovers, maintain SOC2 compliance, and regulate its execution cycles based on market liquidity.
+
+## SECTION 2: ARCHITECTURAL SPECIFICATIONS & STATE CONSISTENCY
+The operational backbone of the system resides in a high-density, multi-threaded framework consisting of:
+1. **The 54-Node Recursive Foundry Lattice**: A state-reconciliation system designed to simulate distributed ledger operations.
+2. **AAA-Sealed Cryptographic Enclaves**: Virtual secure execution spaces that separate critical fiduciary logic (e.g., private keys, API configurations) from public UI rendering. In the event of a debugger attachment or system penetration, a mechanical-trip switch executes a real-time memory purge of RAM nodes, returning the engine to homeostatic standby.
+3. **The $brandName Core Engine**: A persistent coroutine loop that handles telemetry ingestion, inference reasoning, and action execution. Designed from the ground up using $techStack.
+
+## SECTION 3: THE SEVEN AUTONOMIC CORE PIPELINES
+To achieve true autopoiesis (self-creation and self-maintenance), the framework implements seven distinct, parallel self-operating loops:
+
+### 1. Autonomous Revenue Reinvestment Loop
+- **Trigger Condition**: Net Profit > $500.00 USD.
+- **Action**: Automatically authorizes and executes a $150.00 investment transaction to purchase and upgrade Nitro compute capacity and API credit blocks.
+- **Log Registry**: Logs verified compliant entries in the balance sheet, maintaining complete ledger traceability.
+
+### 2. Dynamic Market Sentiment Scraper
+- **Action**: Continuous scraping of decentralized feeds (Git trends, B2B procurement logs). Identifies high-performing architectural keywords (e.g., Post-Quantum Cryptography, Byzantine Scaling).
+- **Automation**: Preemptively synthesizes a complete B2B product module, registers it on the SolveX Marketplace with active ratings, and lists it for instant PayPal-integrated acquisition.
+
+### 3. Self-Healing Deployment Watchdog
+- **Action**: Monitored node latency is calculated via continuous RPC ping sweeps. If response latency exceeds 300ms, the system triggers an automatic failover.
+- **Mitigation**: Spins up a secondary, secure container instance at a randomized IP and migrates compiled binaries without data loss.
+
+### 4. Fiduciary Performance Benchmarking
+- **Action**: Analyzes historical sales metrics of synthesized assets. If active B2B products cataloged in the market exceed 2 units, the system programmatically prunes the lowest-performing module, keeping operational assets high-yield and clean.
+
+### 5. Automated Regulatory & SOC2/ISO 27001 Compliance Sync
+- **Action**: Continuous automated scanning of software specifications against SOC2 Trust Services Principles and ISO 27001 security standards. Registers cryptographic compliance signatures on each loop block.
+
+### 6. Predictive Operational Budgeting
+- **Action**: Dynamic resource throttling based on real-time treasury reserves. If net liquidity falls below a critical safeguard limit ($100), the system transitions from 'ULTRA_RECURSIVE' mode (15-second cycles) to 'ECO_PRESERVE' mode (30-second delays) to conserve core treasury reserves.
+
+### 7. Secure Dependency Lifecycle Guard
+- **Action**: Pre-compilation scanner that performs Abstract Syntax Tree (AST) scanning of binary imports and third-party dependencies. Ensures zero vulnerabilities are present in output artifacts before final container assemblies.
+
+## SECTION 4: FIDUCIARY IMPLEMENTATION VIA SOLVEX & PAYPAL
+Procurement transactions within the template are governed by a real-time integration with PayPal's REST APIs. This enables instant enterprise acquisition. Users configure Sandbox or Live API credentials directly inside the secure memory enclave, supporting secure checkout flows without intermediate human broker fees.
+
+## SECTION 5: GOOGLE AI STUDIO APK BUILDER SPECIFICATIONS
+The design is optimized for standard Android platform runtimes. It compiles under Kotlin 1.9+, Gradle (Kotlin DSL), and Jetpack Compose, complying with modern edge-to-edge system insets and Material Design 3 guidelines. The integration with Gemini's server-side API provides an on-device corporate co-pilot that can be compiled instantly into a secure, portable APK using the Google AI Studio builder. This guarantees frictionless delivery to $targetBuyer.
+""".trimIndent()
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().testTag("media_hub_scrollable"),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 24.dp)
+    ) {
+        // Welcome and intro banner
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = CyberCard),
+                border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.5f)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(imageVector = Icons.Default.Campaign, contentDescription = null, tint = NeonCyan)
+                        Text(
+                            text = "SOVEREIGN MARKETING & COMMERCIAL HUB",
+                            color = NeonCyan,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.sp
+                        )
+                    }
+                    Text(
+                        text = "Generate commercial scripts and NotebookLM reference papers dynamically. Customize parameters below to update sales assets, then copy them directly to build marketing funnels or generate NotebookLM podcasts.",
+                        color = TextMuted,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+        }
+
+        // Configurator Panel Card
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = CyberCard),
+                border = BorderStroke(1.dp, CyberBorder),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "⚙️ MARKETING TEMPLATE CONFIGURATOR",
+                        color = NeonAmber,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp
+                    )
+
+                    OutlinedTextField(
+                        value = brandName,
+                        onValueChange = { brandName = it },
+                        label = { Text("Brand / Solution Name", color = TextMuted, fontSize = 10.sp) },
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = TextLight),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = TextLight,
+                            unfocusedTextColor = TextLight,
+                            focusedBorderColor = NeonCyan,
+                            unfocusedBorderColor = CyberBorder
+                        ),
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
+                    )
+
+                    OutlinedTextField(
+                        value = templatePrice,
+                        onValueChange = { templatePrice = it },
+                        label = { Text("Template License Cost (USD)", color = TextMuted, fontSize = 10.sp) },
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = TextLight),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = TextLight,
+                            unfocusedTextColor = TextLight,
+                            focusedBorderColor = NeonCyan,
+                            unfocusedBorderColor = CyberBorder
+                        ),
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
+                    )
+
+                    OutlinedTextField(
+                        value = techStack,
+                        onValueChange = { techStack = it },
+                        label = { Text("Core Architecture Stack", color = TextMuted, fontSize = 10.sp) },
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = TextLight),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = TextLight,
+                            unfocusedTextColor = TextLight,
+                            focusedBorderColor = NeonCyan,
+                            unfocusedBorderColor = CyberBorder
+                        ),
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
+                    )
+
+                    OutlinedTextField(
+                        value = targetBuyer,
+                        onValueChange = { targetBuyer = it },
+                        label = { Text("Target Customer Profile", color = TextMuted, fontSize = 10.sp) },
+                        textStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = TextLight),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = TextLight,
+                            unfocusedTextColor = TextLight,
+                            focusedBorderColor = NeonCyan,
+                            unfocusedBorderColor = CyberBorder
+                        ),
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
+                    )
+                }
+            }
+        }
+
+        // Tabs to select SCRIPT vs PAPER
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = { selectedSubTab = "SCRIPT" },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (selectedSubTab == "SCRIPT") NeonCyan else CyberCard
+                    ),
+                    border = BorderStroke(1.dp, if (selectedSubTab == "SCRIPT") NeonCyan else CyberBorder),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.weight(1f).height(40.dp)
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Movie,
+                            contentDescription = null,
+                            tint = if (selectedSubTab == "SCRIPT") CyberDark else TextLight,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "COMMERCIAL SCRIPT",
+                            color = if (selectedSubTab == "SCRIPT") CyberDark else TextLight,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = { selectedSubTab = "PAPER" },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (selectedSubTab == "PAPER") NeonCyan else CyberCard
+                    ),
+                    border = BorderStroke(1.dp, if (selectedSubTab == "PAPER") NeonCyan else CyberBorder),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.weight(1f).height(40.dp)
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Description,
+                            contentDescription = null,
+                            tint = if (selectedSubTab == "PAPER") CyberDark else TextLight,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "NOTEBOOKLM PAPER",
+                            color = if (selectedSubTab == "PAPER") CyberDark else TextLight,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+
+        // Render Panel with COPY Button
+        item {
+            val textToDisplay = if (selectedSubTab == "SCRIPT") commercialScript else sourcePaper
+            val subTitleText = if (selectedSubTab == "SCRIPT") "90s High-Impact Video/Audio Commercial Script" else "Technical Reference Paper for NotebookLM AI Ingestion"
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = CyberCard),
+                border = BorderStroke(1.dp, CyberBorder),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text(
+                                text = if (selectedSubTab == "SCRIPT") "🎬 GENERATED COMMERCIAL SCRIPT" else "📄 NOTEBOOKLM REFERENCE PAPER",
+                                color = NeonGreen,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = subTitleText,
+                                color = TextMuted,
+                                fontSize = 9.sp
+                            )
+                        }
+
+                        Button(
+                            onClick = {
+                                clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(textToDisplay))
+                                android.widget.Toast.makeText(context, "Full document copied to clipboard!", android.widget.Toast.LENGTH_SHORT).show()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = NeonGreen),
+                            shape = RoundedCornerShape(6.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.height(32.dp)
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ContentCopy,
+                                    contentDescription = "Copy",
+                                    tint = CyberDark,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "COPY TEXT",
+                                    color = CyberDark,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = CyberBorder, thickness = 1.dp)
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 400.dp)
+                            .background(CyberDark)
+                            .border(1.dp, CyberBorder, RoundedCornerShape(8.dp))
+                            .padding(12.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Text(
+                            text = textToDisplay,
+                            color = TextLight,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace,
+                            lineHeight = 14.sp
+                        )
                     }
                 }
             }

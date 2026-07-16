@@ -11,9 +11,10 @@ import androidx.room.RoomDatabase
         LogEvent::class,
         B2BAccount::class,
         ConsensusTask::class,
-        SolvedParadox::class
+        SolvedParadox::class,
+        BalanceSheetRecord::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -22,6 +23,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun b2bAccountDao(): B2BAccountDao
     abstract fun consensusTaskDao(): ConsensusTaskDao
     abstract fun solvedParadoxDao(): SolvedParadoxDao
+    abstract fun balanceSheetDao(): BalanceSheetDao
 
     companion object {
         @Volatile

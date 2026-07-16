@@ -9,9 +9,30 @@ class CorporateRepository(private val database: AppDatabase) {
     val activeAccount: Flow<B2BAccount?> = database.b2bAccountDao().getActiveAccountFlow()
     val allTasks: Flow<List<ConsensusTask>> = database.consensusTaskDao().getAllTasks()
     val allParadoxes: Flow<List<SolvedParadox>> = database.solvedParadoxDao().getAllParadoxes()
+    val allBalanceSheetRecords: Flow<List<BalanceSheetRecord>> = database.balanceSheetDao().getAllRecords()
+
+    suspend fun getAllBalanceSheetRecordsList(): List<BalanceSheetRecord> {
+        return database.balanceSheetDao().getAllRecordsList()
+    }
+
+    suspend fun insertBalanceRecord(record: BalanceSheetRecord) {
+        database.balanceSheetDao().insertRecord(record)
+    }
+
+    suspend fun clearBalanceSheet() {
+        database.balanceSheetDao().clearAll()
+    }
 
     suspend fun insertAllParadoxes(paradoxes: List<SolvedParadox>) {
         database.solvedParadoxDao().insertAll(paradoxes)
+    }
+
+    suspend fun getAllParadoxesList(): List<SolvedParadox> {
+        return database.solvedParadoxDao().getAllParadoxesList()
+    }
+
+    suspend fun insertParadox(paradox: SolvedParadox) {
+        database.solvedParadoxDao().insertParadox(paradox)
     }
 
     suspend fun insertTether(node: TetherNode) {
@@ -88,5 +109,6 @@ class CorporateRepository(private val database: AppDatabase) {
         database.logEventDao().clearAll()
         database.b2bAccountDao().clearAll()
         database.consensusTaskDao().clearAll()
+        database.balanceSheetDao().clearAll()
     }
 }
